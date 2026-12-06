@@ -108,3 +108,8 @@ the planner; the planner never touches the DOM.
 | `js/snooker.js` | Snooker rules |
 | `js/ui.js` | Canvas rendering, aiming, sounds, scoreboard, AI vs AI demo mode |
 | `test/test-games.mjs` | Node tests (`node test/test-games.mjs`) |
+
+## Licence
+
+MIT — see [LICENSE](LICENSE). You are welcome to copy, adapt and share this
+project, provided you keep the copyright and licence notices.
