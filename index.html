@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-GB" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Lucky 8 Ball — play 8-ball pool and snooker in your browser, against the computer or a friend. No downloads, no sign-up." />
+  <meta property="og:title" content="Lucky 8 Ball — Pool &amp; Snooker" />
+  <meta property="og:description" content="Play 8-ball pool and snooker in your browser. Real physics, AI opponent at three levels, two-player mode, AI vs AI demo. No account, no downloads, works offline." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Lucky 8 Ball — Pool &amp; Snooker" />
+  <meta name="twitter:description" content="Play 8-ball pool and snooker in your browser. Real physics, AI opponent, two-player mode, AI vs AI demo. No account, works offline." />
+  <meta name="theme-color" content="#1d6b38" />
+  <title>Lucky 8 Ball — Pool &amp; Snooker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1><a href="index.html">🎱 Lucky 8 Ball</a></h1>
+    <nav aria-label="Main navigation">
+      <a href="pool.html">8-Ball Pool</a>
+      <a href="snooker.html">Snooker</a>
+      <a href="practice.html">Practice</a>
+      <button type="button" data-theme-toggle aria-pressed="false">🌙 Dark</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="ball-mark" aria-hidden="true">🎱</div>
+      <h2>Lucky 8 Ball</h2>
+      <p class="lede">Pool and snooker in your browser. Real physics, a proper AI
+      opponent, and nothing to download — just chalk up and play.</p>
+      <div class="hero-actions">
+        <a href="pool.html"><button type="button" class="btn-primary btn-lg" data-start="pool.html">Play pool →</button></a>
+        <a href="snooker.html"><button type="button" class="btn-primary btn-lg" data-start="snooker.html">Play snooker →</button></a>
+        <a class="btn btn-lg" href="pool.html?mode=demo">Watch two AIs play</a>
+      </div>
+      <p class="proof">Original physics engine &middot; 33 tests passing &middot; No downloads, works offline</p>
+    </section>
+
+    <div class="settings-row">
+      <div class="field">
+        <label for="landing-mode">Play against</label>
+        <select id="landing-mode">
+          <option value="ai" selected>The computer</option>
+          <option value="pvp">A friend (two players)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="landing-difficulty">Computer difficulty</label>
+        <select id="landing-difficulty">
+          <option value="easy">Easy — a friendly game</option>
+          <option value="medium" selected>Medium — a fair match</option>
+          <option value="hard">Hard — a steady cue</option>
+        </select>
+      </div>
+    </div>
+
+    <section class="game-cards" aria-label="Choose a game">
+      <article class="game-card featured">
+        <span class="tag featured-tag">Most played</span>
+        <h3>8-Ball Pool</h3>
+        <p>Solids against stripes on a 9&nbsp;ft table. Clear your group, then
+        pot the 8-ball to win — pot it early and you lose. Fouls give your
+        opponent ball in hand.</p>
+        <a href="pool.html"><button type="button" class="btn-primary" data-start="pool.html">Play pool →</button></a>
+      </article>
+      <article class="game-card">
+        <span class="tag">15 reds · 6 colours · Points win</span>
+        <h3>Snooker</h3>
+        <p>Red, colour, red, colour on a 12&nbsp;ft table. Reds are worth 1,
+        colours 2 to 7. Fouls give away at least 4 points. Highest score
+        when the table is clear wins.</p>
+        <a href="snooker.html"><button type="button" class="btn-primary" data-start="snooker.html">Play snooker →</button></a>
+      </article>
+      <article class="game-card">
+        <span class="tag">No turns · No score · Just you</span>
+        <h3>Practice Table</h3>
+        <p>A free table with ball in hand whenever you want it. Good for
+        learning the aim guide, trying long pots, and testing the physics.</p>
+        <a href="practice.html"><button type="button" data-start="practice.html">Practise →</button></a>
+      </article>
+      <article class="game-card">
+        <span class="tag">Sit back · Watch the AI think</span>
+        <h3>Watch two AIs play</h3>
+        <p>The computer plays both sides, shot after shot, with the aim
+        guide and the physics doing the talking. The fastest way to see
+        how the AI picks a shot.</p>
+        <div class="button-row">
+          <a class="btn btn-primary" href="pool.html?mode=demo">Pool demo</a>
+          <a class="btn" href="snooker.html?mode=demo">Snooker demo</a>
+        </div>
+      </article>
+    </section>
+
+    <details class="howto" aria-label="How to play">
+      <summary>How to play</summary>
+      <ol>
+        <li><strong>Aim</strong> by moving the pointer around the cue ball — the
+          guide shows the cue-ball path, the ghost ball and where the
+          object ball will go.</li>
+        <li><strong>Set power</strong> by pressing and dragging back, or with
+          the power slider, then release (or press Shoot).</li>
+        <li><strong>Ball in hand:</strong> after a foul, press “Ball in hand”
+          and click the table to place the cue ball.</li>
+        <li><strong>Against the computer:</strong> pick a difficulty above.
+          Easy misses sometimes on purpose; Hard barely misses at all.</li>
+      </ol>
+    </details>
+  </main>
+
+  <footer><a href="pool.html">Play pool</a> &middot; <a href="snooker.html">Play snooker</a> &middot; <a href="practice.html">Practice</a> — built with plain JavaScript and an original physics engine. No downloads, no tracking, works offline.</footer>
+
+  <script src="js/common.js"></script>
+  <script>
+    // Remember the landing-page choices so the game pages start with them.
+    document.querySelectorAll('[data-start]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        try {
+          localStorage.setItem('lucky-8-ball-mode', document.getElementById('landing-mode').value);
+          localStorage.setItem('lucky-8-ball-difficulty', document.getElementById('landing-difficulty').value);
+        } catch (err) { /* private mode */ }
+        window.location.href = btn.dataset.start;
+      });
+    });
+  </script>
+</body>
+</html>

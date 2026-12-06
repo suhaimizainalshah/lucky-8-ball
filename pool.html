@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en-GB" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Play 8-ball pool in your browser — against the computer or a friend." />
+  <meta property="og:title" content="8-Ball Pool — Lucky 8 Ball" />
+  <meta property="og:description" content="Play 8-ball pool in your browser. Real physics, AI opponent at three levels, two-player mode, AI vs AI demo. No account, no downloads, works offline." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="8-Ball Pool — Lucky 8 Ball" />
+  <meta name="twitter:description" content="Play 8-ball pool in your browser. Real physics, AI opponent, two-player mode, AI vs AI demo. No account, works offline." />
+  <meta name="theme-color" content="#1d6b38" />
+  <title>8-Ball Pool — Lucky 8 Ball</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1><a href="index.html">🎱 Lucky 8 Ball</a></h1>
+    <nav aria-label="Main navigation">
+      <a href="pool.html" aria-current="page">8-Ball Pool</a>
+      <a href="snooker.html">Snooker</a>
+      <a href="practice.html">Practice</a>
+      <button type="button" data-theme-toggle aria-pressed="false">🌙 Dark</button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="game-layout">
+      <section class="board-wrap" aria-label="Pool table">
+        <canvas id="table" width="1140" height="640"></canvas>
+      </section>
+
+      <aside class="panel" aria-label="Game controls">
+        <h2>8-Ball Pool</h2>
+        <p class="status" id="status" aria-live="polite">You to break.</p>
+        <p class="hint" id="turn"></p>
+
+        <div class="scoreboard">
+          <div class="player" id="player-0"></div>
+          <div class="player" id="player-1"></div>
+        </div>
+        <p class="hint" id="expecting"></p>
+
+        <div class="controls">
+          <div class="field">
+            <label for="mode">Mode</label>
+            <select id="mode">
+              <option value="ai" selected>Against the computer</option>
+              <option value="pvp">Two players</option>
+              <option value="demo">AI vs AI demo</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="difficulty">Difficulty</label>
+            <select id="difficulty">
+              <option value="easy">Easy</option>
+              <option value="medium" selected>Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="power">Power</label>
+            <input type="range" id="power" min="5" max="100" value="45" />
+          </div>
+          <div class="field full">
+            <label>Play as</label>
+            <div class="side-choice">
+              <button type="button" data-side="first" class="active">Player 1</button>
+              <button type="button" data-side="second">Player 2</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button type="button" id="shoot" class="btn-primary">Shoot</button>
+          <button type="button" id="ball-in-hand">Ball in hand</button>
+          <button type="button" id="mute">🔊 Sound on</button>
+        </div>
+        <div class="button-row">
+          <button type="button" id="new-game">Re-rack</button>
+        </div>
+
+        <div>
+          <h2>Potted balls</h2>
+          <p class="tray" id="tray">No balls potted yet.</p>
+        </div>
+
+        <p class="hint">Move the pointer to aim, drag back for power and
+        release to shoot — or set power with the slider and press Shoot.
+        Clear your group, then pot the 8-ball. Pot it early and you lose.</p>
+      </aside>
+    </div>
+  </main>
+
+  <footer><a href="index.html">← Back to both games</a></footer>
+
+  <script src="js/common.js"></script>
+  <script type="module">
+    import { PoolGame, BALL_RADIUS } from './js/pool.js';
+    import { CueSportsUI } from './js/ui.js';
+    // Deep links (?mode=demo, ?mode=pvp, ?difficulty=hard) beat the
+    // remembered landing-page choices.
+    const params = new URLSearchParams(window.location.search);
+    const paramMode = params.get('mode');
+    const paramDifficulty = params.get('difficulty');
+    const mode = ['ai', 'pvp', 'demo'].includes(paramMode) ? paramMode
+      : localStorage.getItem('lucky-8-ball-mode') || 'ai';
+    const difficulty = ['easy', 'medium', 'hard'].includes(paramDifficulty) ? paramDifficulty
+      : localStorage.getItem('lucky-8-ball-difficulty') || 'medium';
+    document.getElementById('mode').value = mode;
+    document.getElementById('difficulty').value = difficulty;
+    const game = new PoolGame(mode === 'demo' ? ['Player 1', 'Player 2'] : ['You', 'Computer']);
+    new CueSportsUI({ game, gameType: 'pool', ballRadius: BALL_RADIUS, mode, difficulty });
+  </script>
+</body>
+</html>
