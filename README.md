@@ -22,6 +22,21 @@ Or enable GitHub Pages on the repo (Settings → Pages → main branch) and play
 from the published URL. Opening `index.html` directly from disk also works in
 Firefox; Chrome blocks ES modules from `file://`, so use the server above.
 
+## Install and play offline
+
+The game is an installable web app. There is no server, no account and no
+network calls at all: the physics engine and the AI both run in your browser,
+and a service worker (`sw.js`) caches the whole game on your phone so it
+opens with no connection.
+
+- **Android (Chrome):** open the site, tap the menu, then **Install app**
+  (or **Add to Home screen**). It opens full-screen, like a native app.
+- **iPhone (Safari):** tap **Share**, then **Add to Home Screen**. iOS has
+  no automatic install prompt, so this is the way in.
+- Once installed, the game works offline: pool, snooker, practice and the
+  AI vs AI demo all run from the cache. Visit the site once while online
+  and it stays available afterwards.
+
 ## The games
 
 - **8-Ball Pool** (`pool.html`) — 15 balls on a 9 ft table. Solids 1–7
