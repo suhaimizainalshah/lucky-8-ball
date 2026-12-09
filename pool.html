@@ -66,6 +66,16 @@
             </select>
           </div>
           <div class="field full">
+            <label>Aim</label>
+            <div class="aim-row">
+              <button type="button" id="aim-left" aria-label="Nudge aim left">◀ Nudge</button>
+              <button type="button" id="aim-right" aria-label="Nudge aim right">Nudge ▶</button>
+              <button type="button" id="aim-assist">Suggest aim</button>
+            </div>
+            <p class="hint" id="aim-readout" aria-live="polite">Move the pointer to aim.</p>
+            <label class="aim-snap"><input type="checkbox" id="aim-snap" /> Snap aim to 1° steps</label>
+          </div>
+          <div class="field full">
             <label for="power">Power</label>
             <input type="range" id="power" min="5" max="100" value="45" />
           </div>
@@ -92,9 +102,11 @@
           <p class="tray" id="tray">No balls potted yet.</p>
         </div>
 
-        <p class="hint">Move the pointer to aim, drag back for power and
-        release to shoot — or set power with the slider and press Shoot.
-        Clear your group, then pot the 8-ball. Pot it early and you lose.</p>
+        <p class="hint">Move the pointer to aim — fine-tune with ← → keys
+        (Shift for bigger steps), the Aim buttons, or Suggest aim — then
+        drag back for power and release to shoot, or set power with the
+        slider and press Shoot. Clear your group, then pot the 8-ball.
+        Pot it early and you lose.</p>
       </aside>
     </div>
   </main>

@@ -48,6 +48,16 @@
 
         <div class="controls">
           <div class="field full">
+            <label>Aim</label>
+            <div class="aim-row">
+              <button type="button" id="aim-left" aria-label="Nudge aim left">◀ Nudge</button>
+              <button type="button" id="aim-right" aria-label="Nudge aim right">Nudge ▶</button>
+              <button type="button" id="aim-assist">Suggest aim</button>
+            </div>
+            <p class="hint" id="aim-readout" aria-live="polite">Move the pointer to aim.</p>
+            <label class="aim-snap"><input type="checkbox" id="aim-snap" /> Snap aim to 1° steps</label>
+          </div>
+          <div class="field full">
             <label for="power">Power</label>
             <input type="range" id="power" min="5" max="100" value="45" />
           </div>
