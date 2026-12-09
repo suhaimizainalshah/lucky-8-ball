@@ -53,10 +53,16 @@ opens with no connection.
 ## How to play
 
 1. **Aim** by moving the pointer around the cue ball. The guide shows the
-   cue-ball path, the ghost ball at the contact point, and the direction
-   the object ball will travel.
-2. **Set power** by pressing and dragging back, or with the power slider,
-   then release — or press **Shoot**.
+   cue-ball path, the ghost ball at the contact point, the object ball's
+   direction extended to the pocket it is heading for (highlighted), and
+   the cue ball's deflection after contact. Fine-tune without touching
+   power: ← → keys (0.5°, Shift for 2°), the **Aim** ◀ ▶ buttons (1°),
+   **Snap aim to 1° steps**, or **Suggest aim**, which points the cue at
+   the best pottable shot. The readout under Aim names the ball, the cut
+   angle and the pocket in line.
+2. **Set power separately** by pressing and dragging back, or with the
+   power slider (↑ ↓ keys adjust it too), then release — or press
+   **Shoot**.
 3. **Ball in hand** (after a foul): press the button, then click the table
    to place the cue ball. If you do not place it, it is put back at the
    head spot automatically when you shoot.
@@ -106,7 +112,7 @@ the planner; the planner never touches the DOM.
 | `js/ai.js` | Shot-planning AI (ghost-ball aim, difficulty error) |
 | `js/pool.js` | 8-ball rules |
 | `js/snooker.js` | Snooker rules |
-| `js/ui.js` | Canvas rendering, aiming, sounds, scoreboard, AI vs AI demo mode |
+| `js/ui.js` | Canvas rendering, aiming (aim guide, pocket prediction, fine-aim controls, Suggest aim), sounds, scoreboard, AI vs AI demo mode |
 | `test/test-games.mjs` | Node tests (`node test/test-games.mjs`) |
 
 ## Licence

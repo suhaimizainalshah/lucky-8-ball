@@ -3,16 +3,24 @@
 // The game logic lives in pool.js / snooker.js; this file only draws,
 // reads the pointer, runs the physics loop and talks to the AI.
 //
-// Aiming: move the pointer to aim (the guide shows the cue-ball path, the
-// ghost ball and the predicted object-ball direction). Press and drag
-// back to set power, release to shoot. A power slider and a Shoot button
-// do the same job without dragging.
+// Aiming (separate from power): move the pointer to aim, then fine-tune
+// with the arrow keys (0.5 deg, Shift = 2 deg), the on-screen Aim buttons
+// (1 deg), the 1-degree snap checkbox, or Suggest aim, which points the
+// cue at the planner's best pottable shot. The guide shows the cue-ball
+// path, the ghost ball, the object-ball direction extended to the pocket
+// it is heading for (highlighted when lined up), and the cue ball's
+// deflection after contact. Power is set separately: press and drag back
+// to set power, release to shoot — or use the power slider and Shoot.
 
 import { DEFAULT_TABLE, stepBalls, ballsAtRest } from './physics.js';
 import { planShot, applyDifficultyError } from './ai.js';
 
 const MARGIN = 7; // cushion + frame width, in table units
 const MAX_POWER_SPEED = 34; // table units per second at full power
+const FINE_AIM_STEP = (0.5 * Math.PI) / 180; // arrow keys: fine aim
+const COARSE_AIM_STEP = (2 * Math.PI) / 180; // Shift + arrow keys
+const BUTTON_AIM_STEP = (1 * Math.PI) / 180; // on-screen Aim buttons
+const SNAP_STEP = (1 * Math.PI) / 180; // aim-snap grid
 
 const POOL_COLOURS = {
   1: '#f6c90e', 2: '#2f6fd0', 3: '#d23c2e', 4: '#7b3fa0',
@@ -83,6 +91,8 @@ export class CueSportsUI {
     // line, so aim slightly off-centre or the break-off fouls at once.
     this.aimAngle = this.gameType === 'snooker' ? -0.3 : 0;
     this.power = 0.45;
+    this.aimSnap = false;
+    this._lastAimReadout = '';
     this.dragging = false;
     this.dragStart = null;
     this.shooting = false;
@@ -94,6 +104,7 @@ export class CueSportsUI {
 
     this.fitCanvas();
     this.bindPointer();
+    this.bindKeys();
     this.bindControls(config);
     this.updatePanel();
     this.draw();
@@ -136,6 +147,20 @@ export class CueSportsUI {
     if (powerEl) {
       powerEl.addEventListener('input', () => { this.power = powerEl.value / 100; this.draw(); });
     }
+    const aimLeft = $('aim-left');
+    if (aimLeft) aimLeft.addEventListener('click', () => this.nudgeAim(-BUTTON_AIM_STEP));
+    const aimRight = $('aim-right');
+    if (aimRight) aimRight.addEventListener('click', () => this.nudgeAim(BUTTON_AIM_STEP));
+    const aimSnapEl = $('aim-snap');
+    if (aimSnapEl) {
+      aimSnapEl.addEventListener('change', () => {
+        this.aimSnap = aimSnapEl.checked;
+        if (this.aimSnap) this.aimAngle = Math.round(this.aimAngle / SNAP_STEP) * SNAP_STEP;
+        this.draw();
+      });
+    }
+    const aimAssist = $('aim-assist');
+    if (aimAssist) aimAssist.addEventListener('click', () => this.suggestAim());
     const shootBtn = $('shoot');
     if (shootBtn) shootBtn.addEventListener('click', () => this.shoot());
     const newBtn = $('new-game');
@@ -161,6 +186,75 @@ export class CueSportsUI {
     }));
   }
 
+  bindKeys() {
+    // Fine aim and power on the keyboard, without touching the pointer:
+    // Left/Right nudge the aim (Shift = bigger step), Up/Down set power.
+    // Ignored while typing in a control, while a ball is rolling, while
+    // placing the cue ball, or when it is not the human's turn.
+    window.addEventListener('keydown', (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (!this.canPlay() || this.shooting || this.placingBall) return;
+      const step = e.shiftKey ? COARSE_AIM_STEP : FINE_AIM_STEP;
+      if (e.key === 'ArrowLeft') { this.nudgeAim(-step); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { this.nudgeAim(step); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { this.setPower(this.power + 0.05); e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { this.setPower(this.power - 0.05); e.preventDefault(); }
+    });
+  }
+
+  nudgeAim(delta) {
+    if (!this.canPlay() || this.shooting) return;
+    this.aimAngle += delta;
+    if (this.aimAngle > Math.PI) this.aimAngle -= 2 * Math.PI;
+    if (this.aimAngle < -Math.PI) this.aimAngle += 2 * Math.PI;
+    if (this.aimSnap) this.aimAngle = Math.round(this.aimAngle / SNAP_STEP) * SNAP_STEP;
+    this.draw();
+  }
+
+  setPower(value) {
+    this.power = Math.max(0.05, Math.min(1, value));
+    const powerEl = document.getElementById('power');
+    if (powerEl) powerEl.value = Math.round(this.power * 100);
+    this.draw();
+  }
+
+  // Point the cue at the planner's best pottable shot (the same planner
+  // the AI uses, but only as an aiming suggestion — power is left alone).
+  // Falls back to the nearest legal ball when nothing is pottable.
+  suggestAim() {
+    if (!this.canPlay()) return;
+    const cue = this.game.cueBall();
+    const shot = planShot(
+      {
+        cue, balls: this.game.balls, pockets: this.table.pockets,
+        table: this.table, ballRadius: this.ballRadius,
+      },
+      {
+        cueBallId: 0,
+        legalTargets: this.game.legalTargets(),
+        targetValue: (b) => this.game.targetValue(b),
+      },
+    );
+    if (!shot) {
+      const target = this.game.balls.find((b) => !b.potted && this.game.legalTargets().includes(b.id));
+      if (!target) return;
+      this.aimAngle = Math.atan2(target.y - cue.y, target.x - cue.x);
+      this.setMessage('No clear pot from here — aimed at the nearest legal ball.');
+    } else {
+      this.aimAngle = shot.angle;
+      this.setMessage(`Suggested aim: ${this.ballName(shot.targetBall)} to the ${this.pocketName(shot.pocket)} pocket.`);
+    }
+    this.draw();
+  }
+
+  pocketName(pocket) {
+    const side = pocket.x < this.table.w / 4 ? 'left'
+      : pocket.x > (this.table.w * 3) / 4 ? 'right' : 'middle';
+    const end = pocket.y < this.table.h / 2 ? 'top' : 'bottom';
+    return `${end} ${side}`;
+  }
+
   bindPointer() {
     const pos = (e) => {
       const t = e.touches ? e.touches[0] : e;
@@ -175,7 +269,10 @@ export class CueSportsUI {
         if (powerEl) powerEl.value = Math.round(this.power * 100);
       } else if (!this.shooting) {
         const cue = this.game.cueBall();
-        if (!cue.potted) this.aimAngle = Math.atan2(p.y - cue.y, p.x - cue.x);
+        if (!cue.potted) {
+          this.aimAngle = Math.atan2(p.y - cue.y, p.x - cue.x);
+          if (this.aimSnap) this.aimAngle = Math.round(this.aimAngle / SNAP_STEP) * SNAP_STEP;
+        }
       }
       this.draw();
     });
@@ -372,6 +469,64 @@ export class CueSportsUI {
     return { t: wallT, ball: null, x: cue.x + dx * wallT, y: cue.y + dy * wallT, wallT };
   }
 
+  // Pocket the object ball is heading for, if its predicted direction
+  // passes within the pocket capture radius of a pocket centre.
+  predictedPocket(guide) {
+    if (!guide || !guide.ball) return null;
+    const b = guide.ball;
+    const len = Math.hypot(b.x - guide.x, b.y - guide.y) || 1;
+    const ux = (b.x - guide.x) / len, uy = (b.y - guide.y) / len;
+    let best = null;
+    for (const p of this.table.pockets) {
+      const px = p.x - b.x, py = p.y - b.y;
+      const along = px * ux + py * uy;
+      if (along <= 0) continue;
+      const perp = Math.abs(px * uy - py * ux);
+      if (perp > this.table.pocketR) continue;
+      if (!best || along < best.along) best = { pocket: p, along };
+    }
+    return best ? best.pocket : null;
+  }
+
+  // Cue-ball deflection after contact: roughly perpendicular to the
+  // object-ball direction, on the side the cue ball came from (same
+  // geometry as the AI's scratch check in ai.js).
+  cueDeflection(guide) {
+    if (!guide || !guide.ball) return null;
+    const b = guide.ball;
+    const len = Math.hypot(b.x - guide.x, b.y - guide.y) || 1;
+    const odx = (b.x - guide.x) / len, ody = (b.y - guide.y) / len;
+    const inx = Math.cos(this.aimAngle), iny = Math.sin(this.aimAngle);
+    const cross = inx * ody - iny * odx;
+    const sgn = Math.sign(cross || 1);
+    return { x: -ody * sgn, y: odx * sgn };
+  }
+
+  // One-line aim readout in the panel: angle, target ball, cut angle
+  // and the pocket in line, so aiming no longer depends on eyesight
+  // alone. Only touches the DOM when the text actually changes.
+  updateAimReadout(guide) {
+    const el = document.getElementById('aim-readout');
+    if (!el || this.shooting) return;
+    const deg = Math.round((this.aimAngle * 180) / Math.PI);
+    let text;
+    if (!this.canPlay() || this.placingBall) {
+      text = 'Aim — not your turn to shoot.';
+    } else if (!guide || !guide.ball) {
+      text = `Aim ${deg}° — no ball in line.`;
+    } else {
+      const b = guide.ball;
+      const len = Math.hypot(b.x - guide.x, b.y - guide.y) || 1;
+      const odx = (b.x - guide.x) / len, ody = (b.y - guide.y) / len;
+      const cosCut = Math.max(-1, Math.min(1, Math.cos(this.aimAngle) * odx + Math.sin(this.aimAngle) * ody));
+      const cut = Math.round((Math.acos(cosCut) * 180) / Math.PI);
+      const pocket = this.predictedPocket(guide);
+      text = `Aim ${deg}° — ${this.ballName(b.id)}, cut ${cut}°`
+        + (pocket ? `, heading for the ${this.pocketName(pocket)} pocket.` : ', no pocket in line.');
+    }
+    if (text !== this._lastAimReadout) { el.textContent = text; this._lastAimReadout = text; }
+  }
+
   // --- drawing ----------------------------------------------------------
   draw() {
     const ctx = this.ctx;
@@ -427,6 +582,7 @@ export class CueSportsUI {
 
     // Aim guide.
     const guide = this.aimGuide();
+    this.updateAimReadout(guide);
     if (guide && this.canPlay() && !this.placingBall) {
       const from = this.toScreen(this.game.cueBall().x, this.game.cueBall().y);
       const to = this.toScreen(guide.x, guide.y);
@@ -439,15 +595,48 @@ export class CueSportsUI {
       ctx.strokeStyle = 'rgba(255,255,255,0.9)';
       ctx.beginPath(); ctx.arc(to.x, to.y, this.ballRadius * s, 0, Math.PI * 2); ctx.stroke();
       if (guide.ball) {
-        // Predicted object-ball direction: through its centre from contact.
+        // Predicted object-ball direction, extended to the pocket it is
+        // heading for, or to the cushion when no pocket is in line
+        // (the old guide stopped 9 units short of anywhere useful).
         const b = guide.ball;
         const dirx = b.x - guide.x, diry = b.y - guide.y;
         const len = Math.hypot(dirx, diry) || 1;
-        const end = this.toScreen(b.x + (dirx / len) * 9, b.y + (diry / len) * 9);
+        const ux = dirx / len, uy = diry / len;
+        const pocket = this.predictedPocket(guide);
+        let objLen = 14;
+        if (pocket) {
+          objLen = Math.hypot(pocket.x - b.x, pocket.y - b.y);
+        } else {
+          let wallT = Infinity;
+          if (ux > 0) wallT = Math.min(wallT, (this.table.w - this.ballRadius - b.x) / ux);
+          if (ux < 0) wallT = Math.min(wallT, (this.ballRadius - b.x) / ux);
+          if (uy > 0) wallT = Math.min(wallT, (this.table.h - this.ballRadius - b.y) / uy);
+          if (uy < 0) wallT = Math.min(wallT, (this.ballRadius - b.y) / uy);
+          objLen = Math.min(14, wallT);
+        }
+        const end = this.toScreen(b.x + ux * objLen, b.y + uy * objLen);
         const start = this.toScreen(b.x, b.y);
         ctx.strokeStyle = '#ffd54f';
         ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(start.x, start.y); ctx.lineTo(end.x, end.y); ctx.stroke();
+        if (pocket) {
+          // Highlight the pocket the object ball is heading for.
+          const pc = this.toScreen(pocket.x, pocket.y);
+          ctx.strokeStyle = '#ffd54f';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(pc.x, pc.y, this.table.pocketR * s + 5, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Cue-ball deflection after contact: roughly perpendicular to
+        // the object-ball direction, on the side the cue came from.
+        const deflect = this.cueDeflection(guide);
+        if (deflect) {
+          const dEnd = this.toScreen(guide.x + deflect.x * 6, guide.y + deflect.y * 6);
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(to.x, to.y); ctx.lineTo(dEnd.x, dEnd.y); ctx.stroke();
+          ctx.setLineDash([]);
+        }
       }
     }
 
